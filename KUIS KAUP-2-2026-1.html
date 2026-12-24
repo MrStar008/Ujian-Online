@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KUIS - Konstruksi Alat Ukur Psikologi (KAUP-2-2026-1)</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body {
+      background: #f0f4f8; margin: 0; padding: 24px; color: #1e293b;
+      min-height: 100vh; background-size: cover; background-position: center;
+      background-attachment: fixed;
+    }
+    .no-select { user-select: none; -webkit-user-select: none; }
+    .container { max-width: 760px; margin: 0 auto; }
+    .preview-banner {
+      background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;
+      border-radius: 8px; padding: 10px 14px; font-size: 13px;
+      font-weight: 600; margin-bottom: 14px; text-align: center;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.96); border-radius: 10px; padding: 20px 24px;
+      margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      border-top: 6px solid #2563eb; backdrop-filter: blur(4px);
+    }
+    .card.sub { border-top: 1px solid #e2e8f0; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    .dev-credit { font-size: 11px; color: #64748b; margin-bottom: 10px; font-weight: 500; }
+    .mk-badge {
+      display: inline-block; background: #dbeafe; color: #1e40af;
+      font-size: 13px; font-weight: 600; padding: 4px 10px;
+      border-radius: 6px; margin-bottom: 10px;
+    }
+    .recovery-banner {
+      display: none; background: #dcfce7; color: #166534;
+      border: 1px solid #86efac; border-radius: 8px; padding: 10px 14px;
+      font-size: 13px; font-weight: 600; margin-bottom: 14px;
+    }
+    p.instruksi {
+      margin: 0; font-size: 14px; color: #475569; line-height: 1.6;
+      white-space: pre-wrap; word-wrap: break-word;
+    }
+    label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .soal-text {
+      display: block; font-size: 14px; font-weight: 400; color: #1e293b;
+      margin-bottom: 10px; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word;
+    }
+    input[type="text"], textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
+      border-radius: 6px; font-size: 14px; margin-bottom: 6px; background: #fff;
+    }
+    textarea { min-height: 120px; resize: vertical; line-height: 1.5; }
+    .btn {
+      background: #2563eb; color: #fff; border: none; padding: 12px 24px;
+      border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .meta-bar {
+      display: flex; justify-content: space-between; font-size: 12px;
+      color: #64748b; margin-top: 12px; flex-wrap: wrap; gap: 8px;
+    }
+    .warning { color: #dc2626; font-weight: 600; }
+    .saved { color: #16a34a; font-weight: 600; }
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      .card { padding: 16px; }
+      input[type="text"], textarea { font-size: 16px; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    
+    <div id="recoveryBanner" class="recovery-banner">
+      Draf jawaban Anda sebelumnya berhasil dipulihkan otomatis dari perangkat ini. Silakan lanjutkan mengerjakan.
+    </div>
+
+    <div class="card">
+      <h1 id="judul">Memuat ujian...</h1>
+      <div class="dev-credit">Dikembangkan oleh Greadey Putra Bintang Noer Ridwan, S.Psi. (AI Assisted)</div>
+      <div class="mk-badge">Konstruksi Alat Ukur Psikologi (KAUP-2-2026-1)</div>
+      <p class="instruksi" id="instruksi"></p>
+      <div class="meta-bar">
+        <span id="saveStatus">Auto-save lokal instan & server (1 menit)</span>
+        <span id="proteksiBadge"></span>
+      </div>
+    </div>
+
+    <form id="examForm" onsubmit="kirimUjian(event)">
+      <div class="card sub">
+        <label>Nama Lengkap</label>
+        <input type="text" id="namaPeserta" required placeholder="Masukkan nama lengkap" oninput="simpanKeLokal()" />
+        <label style="margin-top:10px;">NPM / Nomor Peserta</label>
+        <input type="text" id="npmPeserta" required placeholder="Masukkan NPM" oninput="simpanKeLokal()" />
+      </div>
+
+      <div id="wadahSoal"></div>
+
+      <div class="card sub">
+        <button type="submit" class="btn" id="btnSubmit">Kirim Jawaban Ujian</button>
+        <div id="submitMsg" style="margin-top:10px; font-size:14px; font-weight:600;"></div>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzpCr5ymkbueJPyWUK-AeUIejK-E4RpkaANDlImCQ7Q4Z4Gli9o-6onltgSd12nZ6M/exec";
+    const KODE_MK = "KAUP-2-2026-1";
+    const MATA_KULIAH = "Konstruksi Alat Ukur Psikologi";
+    const DEFAULT_BG = {"type":"color","color1":"#f0f4f8","color2":"#dbeafe","imageUrl":""};
+    const PREVIEW_DATA = null;
+    const IS_PREVIEW = false;
+    const STORAGE_KEY = "exam_draft_" + KODE_MK;
+    const AUTO_SAVE_INTERVAL = 60000;
+
+    let config = { proteksi: true, soal: [], background: DEFAULT_BG };
+    let isSubmitting = false;
+    let isSubmitted = false;
+
+    const telemetry = {
+      tabSwitches: 0, pasteAttempts: 0, pasteBurstCount: 0,
+      keystrokes: 0, firstKeyTime: null, lastKeyTime: null, lastInputLen: {}
+    };
+
+    function sanitizeRichText(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/&lt;(\/?(?:b|i|u|strong|em))&gt;/gi, "<$1>");
+    }
+
+    function applyBackground(bg) {
+      if (!bg) return;
+      const body = document.body;
+      if (bg.type === "gradient") {
+        body.style.backgroundImage = "linear-gradient(135deg, " + (bg.color1 || "#f0f4f8") + ", " + (bg.color2 || "#dbeafe") + ")";
+        body.style.backgroundColor = bg.color1 || "#f0f4f8";
+      } else if (bg.type === "image" && bg.imageUrl) {
+        const driveMatch = bg.imageUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) || bg.imageUrl.match(/id=([a-zA-Z0-9_-]+)/);
+        const src = driveMatch ? "https://drive.google.com/thumbnail?id=" + driveMatch[1] + "&sz=w1600" : bg.imageUrl;
+        body.style.backgroundImage = "url('" + src + "')";
+        body.style.backgroundColor = bg.color1 || "#f0f4f8";
+      } else {
+        body.style.backgroundImage = "none";
+        body.style.backgroundColor = bg.color1 || "#f0f4f8";
+      }
+    }
+
+    function formatMediaHtml(type, url) {
+      if (!url || !type || type === "none") return "";
+      const driveMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
+      const driveId = driveMatch ? driveMatch[1] : null;
+
+      if (type === "image") {
+        const src = driveId ? "https://drive.google.com/thumbnail?id=" + driveId + "&sz=w1000" : url;
+        return '<img src="' + src + '" alt="Gambar Soal" style="max-width:100%; border-radius:8px; margin-bottom:10px; border:1px solid #cbd5e1;" />';
+      }
+
+      if (type === "video") {
+        const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/|live\/))([a-zA-Z0-9_-]{11})/);
+        if (ytMatch) {
+          return '<iframe src="https://www.youtube.com/embed/' + ytMatch[1] + '" style="width:100%; aspect-ratio:16/9; border:none; border-radius:8px; margin-bottom:10px;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';
+        }
+        if (driveId) {
+          return '<iframe src="https://drive.google.com/file/d/' + driveId + '/preview" style="width:100%; aspect-ratio:16/9; border:none; border-radius:8px; margin-bottom:10px;" allow="autoplay; fullscreen" allowfullscreen></iframe>';
+        }
+        return '<video controls style="width:100%; border-radius:8px; margin-bottom:10px;"><source src="' + url + '"></video>';
+      }
+
+      if (type === "audio") {
+        if (driveId) {
+          return '<iframe src="https://drive.google.com/file/d/' + driveId + '/preview" style="width:100%; height:64px; border:none; border-radius:8px; margin-bottom:10px;"></iframe>';
+        }
+        return '<audio controls style="width:100%; margin-bottom:10px;"><source src="' + url + '"></audio>';
+      }
+
+      return "";
+    }
+
+    function simpanKeLokal() {
+      if (IS_PREVIEW || isSubmitted) return;
+      const jawaban = {};
+      document.querySelectorAll(".jawaban-input").forEach(el => {
+        jawaban[el.dataset.soalId] = el.value;
+      });
+      const draft = {
+        nama: document.getElementById("namaPeserta").value,
+        npm: document.getElementById("npmPeserta").value,
+        jawaban,
+        updatedAt: Date.now()
+      };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(draft)); } catch (e) {}
+    }
+
+    function pulihkanDariLokal() {
+      if (IS_PREVIEW) return;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const draft = JSON.parse(raw);
+        let adaIsi = false;
+        if (draft.nama) { document.getElementById("namaPeserta").value = draft.nama; adaIsi = true; }
+        const savedNpm = draft.npm || draft.nim;
+        if (savedNpm) { document.getElementById("npmPeserta").value = savedNpm; adaIsi = true; }
+        if (draft.jawaban) {
+          document.querySelectorAll(".jawaban-input").forEach(el => {
+            const id = el.dataset.soalId;
+            if (draft.jawaban[id]) {
+              el.value = draft.jawaban[id];
+              telemetry.lastInputLen[id] = draft.jawaban[id].length;
+              adaIsi = true;
+            }
+          });
+        }
+        if (adaIsi) document.getElementById("recoveryBanner").style.display = "block";
+      } catch (e) {}
+    }
+
+    async function muatUjian() {
+      applyBackground(DEFAULT_BG);
+      if (IS_PREVIEW && PREVIEW_DATA) {
+        config = PREVIEW_DATA;
+      } else {
+        try {
+          const res = await fetch(SCRIPT_URL + "?action=getConfig&kode=" + encodeURIComponent(KODE_MK));
+          config = await res.json();
+        } catch (e) {
+          config = { judul: "Gagal memuat ujian", instruksi: "Periksa koneksi lalu muat ulang.", proteksi: true, soal: [], background: DEFAULT_BG };
+        }
+      }
+
+      if (config.background) applyBackground(config.background);
+      document.getElementById("judul").textContent = config.judul;
+      document.getElementById("instruksi").innerHTML = sanitizeRichText(config.instruksi);
+      document.getElementById("proteksiBadge").textContent = config.proteksi
+        ? "🔒 Proteksi Anti-Copy-Paste: AKTIF" : "🔓 Proteksi: NONAKTIF";
+
+      renderSoal();
+      if (!IS_PREVIEW) {
+        pulihkanDariLokal();
+        if (config.proteksi) aktifkanProteksi();
+        setInterval(autoSaveKeServer, AUTO_SAVE_INTERVAL);
+      }
+    }
+
+    function renderSoal() {
+      const wadah = document.getElementById("wadahSoal");
+      wadah.innerHTML = "";
+      (config.soal || []).forEach((s, idx) => {
+        const card = document.createElement("div");
+        card.className = "card sub";
+        const mediaHtml = formatMediaHtml(s.mediaType, s.mediaUrl);
+        card.innerHTML = `
+          <div class="soal-text ${config.proteksi && !IS_PREVIEW ? 'no-select' : ''}"><b>${idx + 1}.</b> ${sanitizeRichText(s.teks)}</div>
+          ${mediaHtml}
+          <textarea data-soal-id="${s.id}" class="jawaban-input" placeholder="Tulis jawaban Anda di sini..."></textarea>
+        `;
+        wadah.appendChild(card);
+      });
+
+      document.querySelectorAll(".jawaban-input").forEach(el => {
+        el.addEventListener("keydown", () => {
+          const now = Date.now();
+          if (!telemetry.firstKeyTime) telemetry.firstKeyTime = now;
+          telemetry.lastKeyTime = now;
+          telemetry.keystrokes++;
+        });
+        el.addEventListener("input", (e) => {
+          const id = e.target.dataset.soalId;
+          const prevLen = telemetry.lastInputLen[id] || 0;
+          const curLen = e.target.value.length;
+          if (curLen - prevLen > 25) telemetry.pasteBurstCount++;
+          telemetry.lastInputLen[id] = curLen;
+          simpanKeLokal();
+        });
+      });
+    }
+
+    function aktifkanProteksi() {
+      document.addEventListener("contextmenu", e => e.preventDefault());
+      document.addEventListener("copy", e => e.preventDefault());
+      document.addEventListener("cut", e => e.preventDefault());
+      document.addEventListener("paste", e => {
+        telemetry.pasteAttempts++;
+        e.preventDefault();
+        alert("Paste dinonaktifkan selama ujian berlangsung.");
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && !isSubmitted) telemetry.tabSwitches++;
+      });
+    }
+
+    function kumpulkanPayload(action) {
+      const jawaban = {};
+      document.querySelectorAll(".jawaban-input").forEach(el => { jawaban[el.dataset.soalId] = el.value; });
+      const durasiMenit = telemetry.firstKeyTime && telemetry.lastKeyTime
+        ? Math.max((telemetry.lastKeyTime - telemetry.firstKeyTime) / 60000, 0.01) : 0.01;
+      const npmVal = document.getElementById("npmPeserta").value.trim();
+      return {
+        action, kodeMk: KODE_MK, mataKuliah: MATA_KULIAH,
+        nama: document.getElementById("namaPeserta").value.trim(),
+        nim: npmVal,
+        npm: npmVal,
+        jawaban,
+        telemetri: {
+          tabSwitches: telemetry.tabSwitches,
+          pasteAttempts: telemetry.pasteAttempts,
+          pasteBurstCount: telemetry.pasteBurstCount,
+          keystrokesPerMinute: Math.round(telemetry.keystrokes / durasiMenit)
+        },
+        timestamp: new Date().toISOString()
+      };
+    }
+
+    async function autoSaveKeServer() {
+      if (IS_PREVIEW || isSubmitted || isSubmitting) return;
+      if (!document.getElementById("npmPeserta").value.trim()) return;
+      const status = document.getElementById("saveStatus");
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(kumpulkanPayload("autoSave"))
+        });
+        status.className = "saved";
+        status.textContent = "Tersimpan di server pukul " + new Date().toLocaleTimeString("id-ID");
+      } catch (err) {
+        status.className = "warning";
+        status.textContent = "Koneksi terputus — draf aman tersimpan di perangkat ini";
+      }
+    }
+
+    async function kirimUjian(e) {
+      e.preventDefault();
+      if (IS_PREVIEW) {
+        alert("Ini hanya mode pratinjau. Jawaban tidak dikirim ke server.");
+        return;
+      }
+      if (isSubmitting || isSubmitted) return;
+      isSubmitting = true;
+      const btn = document.getElementById("btnSubmit");
+      const msg = document.getElementById("submitMsg");
+      btn.disabled = true; btn.textContent = "Mengirim...";
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(kumpulkanPayload("submitFinal"))
+        });
+        const data = await res.json();
+        if (data.status === "ok") {
+          isSubmitted = true;
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+          btn.textContent = "Jawaban Terkirim";
+          msg.style.color = "#16a34a";
+          msg.textContent = "Terima kasih! Jawaban ujian Anda telah berhasil direkam.";
+          document.getElementById("recoveryBanner").style.display = "none";
+          document.querySelectorAll("input, textarea").forEach(el => el.disabled = true);
+        } else { throw new Error(data.message || "Gagal mengirim jawaban."); }
+      } catch (err) {
+        isSubmitting = false; btn.disabled = false; btn.textContent = "Kirim Jawaban Ujian";
+        msg.style.color = "#dc2626"; msg.textContent = "Terjadi kesalahan: " + err.message;
+      }
+    }
+    muatUjian();
+  </script>
+</body>
+</html>
